@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMS :: Dashboard</title>
+<link rel="stylesheet" href="css/app-theme.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/layout.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="container navbar-inner">
+        <div class="brand">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            Student<span>MS</span>
+        </div>
+        <ul class="nav-links">
+            <li><button data-page="dashboard" class="active">Dashboard</button></li>
+            <li><button data-page="students">Records</button></li>
+            <li><button data-page="attendance">Attendance</button></li>
+            <li><button data-page="admissions">Admissions</button></li>
+            <li><button data-page="rankings">Rankings</button></li>
+            <li><button data-page="search">Search</button></li>
+            <li><button data-page="courses">Courses</button></li>
+            <li><button data-page="duty">Duty</button></li>
+        </ul>
+        <div class="nav-user">
+            <span class="status-dot"></span>
+            <span id="nav-user-email">connecting...</span>
+            <button id="logout-btn" class="btn ghost small">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+<section id="page-dashboard" class="page active">
+    <div class="page-heading">
+        <div>
+            <div class="page-title">System Overview</div>
+            <div class="page-subtitle">Live data pulled from the API on every load</div>
+        </div>
+        <div class="btn-group">
+            <button id="export-db-btn" class="btn outline small" onclick="exportFullDatabase()">Export Database</button>
+        </div>
+    </div>
+    <div class="grid-stats" id="dashboard-stats"></div>
+
+    <div class="grid-charts">
+        <div class="chart-card">
+            <div class="panel-header">
+                <div class="panel-title">Students by Department</div>
+                <span class="tag">live</span>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="chart-department"></canvas>
+                <div id="chart-department-empty" class="empty-state hidden">No student records yet</div>
+            </div>
+        </div>
+        <div class="chart-card">
+            <div class="panel-header">
+                <div class="panel-title">GPA Distribution</div>
+                <span class="tag mint">live</span>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="chart-gpa"></canvas>
+                <div id="chart-gpa-empty" class="empty-state hidden">No student records yet</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel-header" style="border:none;padding:0;margin-bottom:14px;">
+        <div class="panel-title">Active Modules</div>
+    </div>
+    <div class="grid-modules" id="dashboard-modules"></div>
+</section>
+
+<section id="page-students" class="page">
+    <div class="page-heading">
+        <div>
+            <div class="page-title">Student Records</div>
+            <div class="page-subtitle">Ordered by roll number · indexed for instant ID lookup</div>
+        </div>
+        <div class="btn-group">
+            <button id="export-students-csv-btn" class="btn ghost small" onclick="exportStudentsCSV()">Download CSV</button>
+            <button id="undo-btn" class="btn amber">Undo Last Action</button>
+        </div>
+    </div>
+    <div class="split-layout">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">All Records</div>
+                <span class="tag">students</span>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th>ID</th><th>Roll</th><th>Name</th><th>Dept</th><th>GPA</th><th></th></tr></thead>
+                    <tbody id="students-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">Add Student</div>
+                <span class="tag mint">insert</span>
+            </div>
+            <form id="student-form">
+                <div class="field"><label>Roll Number</label><input type="number" id="student-roll" required></div>
+                <div class="field"><label>Full Name</label><input type="text" id="student-name" required></div>
+                <div class="field"><label>Department</label><input type="text" id="student-dept" required></div>
+                <div class="field"><label>GPA</label><input type="number" step="0.01" min="0" max="4" id="student-gpa" required></div>
+                <button type="submit" class="btn mint" style="width:100%;">Add Student</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section id="page-attendance" class="page">
+    <div class="page-heading">
+        <div>
+            <div class="page-title">Attendance History</div>
+            <div class="page-subtitle">Bidirectional date traversal per student</div>
+        </div>
+    </div>
+    <div class="grid-charts" style="grid-template-columns: 1fr; max-width:340px; margin-bottom:22px;">
+        <div class="chart-card">
+            <div class="panel-header">
+                <div class="panel-title">Present vs Absent</div>
+                <span class="tag">selected student</span>
+            </div>
+            <div class="chart-wrap short">
+                <canvas id="chart-attendance"></canvas>
+                <div id="chart-attendance-empty" class="empty-state hidden">No attendance logged</div>
+            </div>
+        </div>
+    </div>
+    <div class="split-layout">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">History</div>
+                <span class="tag">log</span>
+            </div>
+            <div class="toolbar">
+                <select id="attendance-student-select"></select>
+            </div>
+            <table>
+                <thead><tr><th>Date</th><th>Status</th></tr></thead>
+                <tbody id="attendance-tbody"></tbody>
+            </table>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">Log Entry</div>
+                <span class="tag mint">append</span>
+            </div>
+            <form id="attendance-form">
+                <div class="field"><label>Date</label><input type="date" id="attendance-date" required></div>
+                <div class="field">
+                    <label>Status</label>
+                    <select id="attendance-present">
+                        <option value="true">Present</option>
+                        <option value="false">Absent</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn mint" style="width:100%;">Log Attendance</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section id="page-admissions" class="page">
+    <div class="page-heading">
+        <div>
+            <div class="page-title">Admission Queue</div>
+            <div class="page-subtitle">First-in first-out processing of applicants</div>
+        </div>
+        <button id="process-admission-btn" class="btn mint">Process Front of Queue</button>
+    </div>
+    <div class="grid-charts" style="grid-template-columns: 1fr; max-width:340px; margin-bottom:22px;">
+        <div class="chart-card">
+            <div class="panel-header">
+                <div class="panel-title">Applicants by Department</div>
+                <span class="tag amber">queue</span>
+            </div>
+            <div class="chart-wrap short">
+                <canvas id="chart-admissions"></canvas>
+                <div id="chart-admissions-empty" class="empty-state hidden">Queue is empty</div>
+            </div>
+        </div>
+    </div>
+    <div class="split-layout">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">Pending Applicants</div>
+                <span class="tag">dequeue</span>
+            </div>
+            <table>
+                <thead><tr><th>Position</th><th>Name</th><th>Dept</th><th>GPA</th></tr></thead>
+                <tbody id="admissions-tbody"></tbody>
+            </table>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">New Applicant</div>
+                <span class="tag mint">enqueue</span>
+            </div>
+            <form id="admission-form">
+                <div class="field"><label>Full Name</label><input type="text" id="admission-name" required></div>
+                <div class="field"><label>Department</label><input type="text" id="admission-dept" required></div>
+                <div class="field"><label>GPA</label><input type="number" step="0.01" min="0" max="4" id="admission-gpa" required></div>
+                <button type="submit" class="btn" style="width:100%;">Join Queue</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section id="page-rankings" class="page">
+    <div class="page-heading">
+        <div>
+            <div class="page-title">Merit Rankings</div>
+            <div class="page-subtitle">Extract-max by GPA</div>
+        </div>
+    </div>
+    <div class="chart-card" style="margin-bottom:22px;">
+        <div class="panel-header">
+            <div class="panel-title">Top Performers by GPA</div>
+            <span class="tag amber">top 10</span>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="chart-rankings"></canvas>
+            <div id="chart-rankings-empty" class="empty-state hidden">No records to rank</div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="toolbar">
+            <input type="number" id="rankings-limit" placeholder="Limit (blank = all)" min="1">
+        </div>
+        <table>
+            <thead><tr><th>Rank</th><th>Name</th><th>GPA</th></tr></thead>
+            <tbody id="rankings-tbody"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="page-search" class="page">
+    <div class="page-heading">
+        <div>
+            <div class="page-title">Name Search</div>
+            <div class="page-subtitle">Prefix match autocomplete</div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="toolbar">
+            <input type="text" id="search-prefix" placeholder="Start typing a name...">
+        </div>
+        <div id="search-results"><div class="empty-state">Type a name prefix to search</div></div>
+    </div>
+</section>
+
+<section id="page-courses" class="page">
+    <div class="page-heading">
+        <div>
+            <div class="page-title">Course Prerequisites</div>
+            <div class="page-subtitle">Dependency chain traversal</div>
+        </div>
+    </div>
+    <div class="split-layout">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">Prerequisite Chain</div>
+                <span class="tag">bfs</span>
+            </div>
+            <div class="toolbar">
+                <select id="course-select"></select>
+            </div>
+            <div id="prereq-chain"></div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">Link Prerequisite</div>
+                <span class="tag mint">add edge</span>
+            </div>
+            <form id="prereq-form">
+                <div class="field"><label>Course ID</label><input type="number" id="prereq-course-id" required></div>
+                <div class="field"><label>Prerequisite Course ID</label><input type="number" id="prereq-target-id" required></div>
+                <button type="submit" class="btn" style="width:100%;">Add Edge</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section id="page-duty" class="page">
+    <div class="page-heading">
+        <div>
+            <div class="page-title">Duty Rotation</div>
+            <div class="page-subtitle">Round-robin assignment</div>
+        </div>
+    </div>
+    <div class="split-layout">
+        <div class="panel" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;">
+            <div class="tag">current assignment</div>
+            <div id="duty-current" class="stat-value glow-cyan" style="font-size:1.6rem;">—</div>
+            <button id="duty-next-btn" class="btn mint">Advance Rotation</button>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">Add to Rotation</div>
+                <span class="tag mint">add</span>
+            </div>
+            <form id="duty-form">
+                <div class="field"><label>Name</label><input type="text" id="duty-name" required></div>
+                <button type="submit" class="btn" style="width:100%;">Add Member</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+</div>
+
+<div class="footer-console">
+    <div class="container" style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px;">
+        <span>C Engine · 11 data structures active</span>
+        <span id="footer-clock"></span>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api-client.js"></script>
+<script src="js/components/toast.js"></script>
+<script src="js/components/navbar.js"></script>
+<script src="js/components/charts.js"></script>
+<script src="js/components/export.js"></script>
+<script src="js/pages/dashboard.js"></script>
+<script src="js/pages/students.js"></script>
+<script src="js/pages/attendance.js"></script>
+<script src="js/pages/admissions.js"></script>
+<script src="js/pages/rankings.js"></script>
+<script src="js/pages/search.js"></script>
+<script src="js/pages/courses.js"></script>
+<script src="js/pages/duty.js"></script>
+<script src="js/app.js"></script>
+<script>
+function updateClock() {
+    document.getElementById("footer-clock").textContent = new Date().toISOString().replace("T", " ").split(".")[0] + " UTC";
+}
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+</body>
+</html>
