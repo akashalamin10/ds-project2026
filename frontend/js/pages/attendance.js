@@ -9,6 +9,7 @@ async function loadAttendanceStudentOptions() {
         else renderAttendanceChart([]);
     } catch (err) {
         showToast(err.message, true);
+        showChartError("chart-attendance", "chart-attendance-empty", "Could not load data — " + err.message);
     }
 }
 
@@ -34,6 +35,7 @@ async function fetchAttendanceHistory() {
         renderAttendanceChart(records);
     } catch (err) {
         tbody.innerHTML = '<tr><td colspan="2"><div class="empty-state">' + err.message + '</div></td></tr>';
+        showChartError("chart-attendance", "chart-attendance-empty", "Could not load data — " + err.message);
     }
 }
 

@@ -34,7 +34,9 @@ async function loadDashboard() {
             moduleCard("GRAPH + BFS", "PREREQUISITES", "Maps course dependency chains.", "mint")
         ].join("");
     } catch (err) {
-        grid.innerHTML = '<div class="empty-state">Could not load dashboard :: ' + err.message + '</div>';
+        grid.innerHTML = '<div class="empty-state">Could not load dashboard — ' + err.message + '</div>';
+        showChartError("chart-department", "chart-department-empty", "Could not load data — " + err.message);
+        showChartError("chart-gpa", "chart-gpa-empty", "Could not load data — " + err.message);
     }
 }
 

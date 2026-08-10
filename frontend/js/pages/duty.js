@@ -15,9 +15,9 @@ async function assignNextDuty() {
     try {
         const result = await api.nextDuty();
         display.textContent = result.assigned;
-        display.classList.remove("glitch-text");
+        display.classList.remove("value-flash");
         void display.offsetWidth;
-        display.classList.add("glitch-text");
+        display.classList.add("value-flash");
     } catch (err) {
         showToast(err.message, true);
     }

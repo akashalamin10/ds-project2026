@@ -5,15 +5,51 @@ const ChartRegistry = {};
 
 const CHART_PALETTE = ["#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#db2777", "#4b5563"];
 
+function chartLibraryMissing(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const wrap = canvas.parentElement;
+    let notice = wrap.querySelector(".chart-load-error");
+    if (!notice) {
+        notice = document.createElement("div");
+        notice.className = "empty-state chart-load-error";
+        wrap.appendChild(notice);
+    }
+    notice.textContent = "Charting library failed to load — check your internet connection and refresh.";
+    canvas.classList.add("hidden");
+    console.error("Chart.js is not loaded; cannot render #" + canvasId);
+}
+
+// Used by page loaders when the underlying API call itself failed, so the
+// chart area shows a real reason instead of staying blank.
+function showChartError(canvasId, emptyId, message) {
+    const canvas = document.getElementById(canvasId);
+    const empty = document.getElementById(emptyId);
+    if (canvas) canvas.classList.add("hidden");
+    if (empty) {
+        empty.textContent = message || "Could not load chart data";
+        empty.classList.remove("hidden");
+    }
+}
+
 function renderChart(canvasId, config) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return null;
-    if (ChartRegistry[canvasId]) {
-        ChartRegistry[canvasId].destroy();
+    if (typeof Chart === "undefined") {
+        chartLibraryMissing(canvasId);
+        return null;
     }
-    const chart = new Chart(canvas, config);
-    ChartRegistry[canvasId] = chart;
-    return chart;
+    try {
+        if (ChartRegistry[canvasId]) {
+            ChartRegistry[canvasId].destroy();
+        }
+        const chart = new Chart(canvas, config);
+        ChartRegistry[canvasId] = chart;
+        return chart;
+    } catch (err) {
+        console.error("Failed to render chart #" + canvasId, err);
+        return null;
+    }
 }
 
 const CHART_BASE_OPTIONS = {

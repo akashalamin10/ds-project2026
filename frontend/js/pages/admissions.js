@@ -19,6 +19,7 @@ async function loadAdmissions() {
         renderAdmissionsChart(list);
     } catch (err) {
         tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state">' + err.message + '</div></td></tr>';
+        showChartError("chart-admissions", "chart-admissions-empty", "Could not load data — " + err.message);
     }
 }
 

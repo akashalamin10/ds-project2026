@@ -20,6 +20,7 @@ async function loadRankings() {
         renderRankingsChart(ranked);
     } catch (err) {
         tbody.innerHTML = '<tr><td colspan="3"><div class="empty-state">' + err.message + '</div></td></tr>';
+        showChartError("chart-rankings", "chart-rankings-empty", "Could not load data — " + err.message);
     }
 }
 
